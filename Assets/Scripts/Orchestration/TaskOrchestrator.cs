@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.XR;
 using VRPerception.Infra.EventBus;
 using VRPerception.Tasks;
 #if UNITY_EDITOR
@@ -45,6 +47,8 @@ namespace VRPerception.Orchestration
 
         [Tooltip("Playlist 完成后是否自动结束运行。Editor 下会停止 Play Mode，真机上会调用 Application.Quit().")]
         [SerializeField] private bool quitApplicationOnPlaylistCompleted = true;
+        [Tooltip("休息阶段是否允许键盘/手柄任意键跳过。")]
+        [SerializeField] private bool enableAnyKeySkipDuringRest = true;
 
         private TaskPlaylist _currentPlaylist;
         private int _currentEntryIndex = -1;
@@ -61,6 +65,7 @@ namespace VRPerception.Orchestration
         private bool _pauseRequested;
         private bool _skipRestRequested;
         private bool _skipEntryRequested;
+        private bool _runSingleEntry;
 
         public TaskPlaylist CurrentPlaylist => _currentPlaylist;
         public int CurrentEntryIndex => _currentEntryIndex;
@@ -107,7 +112,11 @@ namespace VRPerception.Orchestration
         /// <summary>
         /// 以指定 Playlist 启动编排（若 null 则使用默认）。
         /// </summary>
-        public async Task StartPlaylistAsync(TaskPlaylist playlist = null, CancellationToken externalToken = default)
+        public async Task StartPlaylistAsync(
+            TaskPlaylist playlist = null,
+            CancellationToken externalToken = default,
+            int startEntryIndex = -1,
+            bool runSingleEntry = false)
         {
             if (_isRunning)
             {
@@ -117,10 +126,23 @@ namespace VRPerception.Orchestration
 
             _orchestratorCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
             _currentPlaylist = playlist ?? defaultPlaylist;
+            _runSingleEntry = runSingleEntry;
 
             if (_currentPlaylist == null)
             {
                 Debug.LogError("[TaskOrchestrator] Playlist not assigned.");
+                return;
+            }
+
+            if (_currentPlaylist.Entries == null || _currentPlaylist.Entries.Count == 0)
+            {
+                Debug.LogError("[TaskOrchestrator] Playlist has no entries.");
+                return;
+            }
+
+            if (startEntryIndex >= _currentPlaylist.Entries.Count)
+            {
+                Debug.LogError($"[TaskOrchestrator] startEntryIndex out of range: {startEntryIndex}");
                 return;
             }
 
@@ -132,7 +154,8 @@ namespace VRPerception.Orchestration
 
                 // Attempt restore
                 bool restored = false;
-                if (autoRestoreCheckpoint)
+                bool useCheckpointRestore = autoRestoreCheckpoint && startEntryIndex < 0 && !_runSingleEntry;
+                if (useCheckpointRestore)
                 {
                     var cp = await _checkpointStore.LoadLatestAsync(_currentPlaylist.PlaylistId, GetParticipantId(), _orchestratorCts.Token);
                     if (cp != null)
@@ -146,8 +169,8 @@ namespace VRPerception.Orchestration
 
                 if (!restored)
                 {
-                    _currentEntryIndex = 0;
-                    if (!autoRestartIfCheckpointMissing && autoRestoreCheckpoint)
+                    _currentEntryIndex = startEntryIndex >= 0 ? startEntryIndex : 0;
+                    if (!autoRestartIfCheckpointMissing && useCheckpointRestore)
                     {
                         PublishState(OrchestratorLifecycleState.Error, "Checkpoint missing and autoRestartIfCheckpointMissing=false");
                         _isRunning = false;
@@ -273,6 +296,12 @@ namespace VRPerception.Orchestration
                     }
                 }
 
+                if (_runSingleEntry)
+                {
+                    PublishState(OrchestratorLifecycleState.Completed, $"Single entry #{_currentEntryIndex} completed");
+                    break;
+                }
+
                 // Rest phase
                 await RestIfNeededAsync(entry, ct);
             }
@@ -311,8 +340,35 @@ namespace VRPerception.Orchestration
                     _skipRestRequested = false;
                     break;
                 }
+                if (enableAnyKeySkipDuringRest && IsAnyRestSkipInputPressed())
+                {
+                    _skipRestRequested = false;
+                    break;
+                }
                 await Task.Yield();
             }
+        }
+
+        private static bool IsAnyRestSkipInputPressed()
+        {
+#if UNITY_EDITOR || UNITY_STANDALONE
+            if (Input.anyKeyDown) return true;
+#endif
+
+            var devices = new List<InputDevice>();
+            InputDevices.GetDevices(devices);
+            for (int i = 0; i < devices.Count; i++)
+            {
+                var d = devices[i];
+                if (!d.isValid) continue;
+                if (d.TryGetFeatureValue(CommonUsages.primaryButton, out bool primary) && primary) return true;
+                if (d.TryGetFeatureValue(CommonUsages.secondaryButton, out bool secondary) && secondary) return true;
+                if (d.TryGetFeatureValue(CommonUsages.triggerButton, out bool trigger) && trigger) return true;
+                if (d.TryGetFeatureValue(CommonUsages.gripButton, out bool grip) && grip) return true;
+                if (d.TryGetFeatureValue(CommonUsages.menuButton, out bool menu) && menu) return true;
+            }
+
+            return false;
         }
 
         private async Task WaitIfPausedAsync(CancellationToken ct)

@@ -6,11 +6,15 @@ namespace VRPerception.Orchestration
     public static class PlaylistLaunchState
     {
         private static TaskPlaylist _selectedPlaylist;
+        private static int _startEntryIndex = -1;
+        private static bool _runSingleEntry;
 
         /// <summary>
         /// Current selected playlist (may be null).
         /// </summary>
         public static TaskPlaylist SelectedPlaylist => _selectedPlaylist;
+        public static int StartEntryIndex => _startEntryIndex;
+        public static bool RunSingleEntry => _runSingleEntry;
 
         /// <summary>
         /// Store selected playlist for next scene.
@@ -18,6 +22,29 @@ namespace VRPerception.Orchestration
         public static void SetSelectedPlaylist(TaskPlaylist playlist)
         {
             _selectedPlaylist = playlist;
+            _startEntryIndex = -1;
+            _runSingleEntry = false;
+        }
+
+        /// <summary>
+        /// Store selected playlist and launch behavior for next scene.
+        /// </summary>
+        public static void SetLaunchSelection(TaskPlaylist playlist, int startEntryIndex, bool runSingleEntry)
+        {
+            _selectedPlaylist = playlist;
+            _startEntryIndex = startEntryIndex;
+            _runSingleEntry = runSingleEntry;
+        }
+
+        /// <summary>
+        /// Fetch and clear the stored launch selection.
+        /// </summary>
+        public static void ConsumeLaunchSelection(out TaskPlaylist playlist, out int startEntryIndex, out bool runSingleEntry)
+        {
+            playlist = _selectedPlaylist;
+            startEntryIndex = _startEntryIndex;
+            runSingleEntry = _runSingleEntry;
+            Clear();
         }
 
         /// <summary>
@@ -25,8 +52,7 @@ namespace VRPerception.Orchestration
         /// </summary>
         public static TaskPlaylist ConsumeSelectedPlaylist()
         {
-            var playlist = _selectedPlaylist;
-            _selectedPlaylist = null;
+            ConsumeLaunchSelection(out var playlist, out _, out _);
             return playlist;
         }
 
@@ -36,6 +62,8 @@ namespace VRPerception.Orchestration
         public static void Clear()
         {
             _selectedPlaylist = null;
+            _startEntryIndex = -1;
+            _runSingleEntry = false;
         }
     }
 }

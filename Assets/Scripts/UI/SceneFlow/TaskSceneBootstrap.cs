@@ -43,13 +43,13 @@ namespace VRPerception.UI
                 return;
             }
 
-            var playlist = PlaylistLaunchState.ConsumeSelectedPlaylist();
+            PlaylistLaunchState.ConsumeLaunchSelection(out var playlist, out var startEntryIndex, out var runSingleEntry);
             if (playlist == null && !autoStartIfNoPlaylist)
             {
                 return;
             }
 
-            _ = orchestrator.StartPlaylistAsync(playlist);
+            _ = orchestrator.StartPlaylistAsync(playlist, default, startEntryIndex, runSingleEntry);
         }
     }
 }

@@ -18,7 +18,7 @@ namespace VRPerception.Tasks.EnvironmentModules
         private readonly Color _ambientGroundColor;
 
         private readonly DefaultReflectionMode _defaultReflectionMode;
-        private readonly Cubemap _customReflection;
+        private readonly Texture _customReflection;
         private readonly float _reflectionIntensity;
         private readonly int _reflectionBounces;
         private readonly Light _sun;
@@ -42,7 +42,7 @@ namespace VRPerception.Tasks.EnvironmentModules
             Color ambientEquatorColor,
             Color ambientGroundColor,
             DefaultReflectionMode defaultReflectionMode,
-            Cubemap customReflection,
+            Texture customReflection,
             float reflectionIntensity,
             int reflectionBounces,
             Light sun,
@@ -83,12 +83,12 @@ namespace VRPerception.Tasks.EnvironmentModules
         public static RenderSettingsSnapshot Capture(Camera camera, Light mainDirectionalLight)
         {
             var defaultReflectionMode = RenderSettings.defaultReflectionMode;
-            Cubemap customReflection = null;
+            Texture customReflection = null;
             if (defaultReflectionMode == DefaultReflectionMode.Custom)
             {
                 try
                 {
-                    customReflection = RenderSettings.customReflection;
+                    customReflection = RenderSettings.customReflectionTexture;
                 }
                 catch (ArgumentException)
                 {
@@ -143,7 +143,7 @@ namespace VRPerception.Tasks.EnvironmentModules
             if (_defaultReflectionMode == DefaultReflectionMode.Custom && _customReflection != null)
             {
                 // 先设置 cubemap，再切换模式，避免 Custom 但 cubemap 为空导致异常。
-                RenderSettings.customReflection = _customReflection;
+                RenderSettings.customReflectionTexture = _customReflection;
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             }
             else

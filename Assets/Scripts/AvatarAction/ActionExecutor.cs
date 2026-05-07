@@ -45,6 +45,8 @@ namespace VRPerception.AvatarAction
         public int QueuedCommands => _commandQueue.Count;
         public int ActiveCommands => _activeCommands.Count;
         public bool IsBusy => _currentState != ExecutorState.Idle;
+        public float DefaultTimeout => defaultTimeout;
+        public int DefaultRetries => defaultRetries;
         
         private void Awake()
         {

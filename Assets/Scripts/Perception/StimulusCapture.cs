@@ -34,6 +34,8 @@ namespace VRPerception.Perception
         
         public Camera HeadCamera => headCamera;
         public bool IsCapturing => _activeCaptureCount > 0;
+        public bool UseAsyncEncoding => useAsyncEncoding;
+        public int MaxConcurrentCaptures => maxConcurrentCaptures;
         
         private void Awake()
         {
@@ -252,7 +254,7 @@ namespace VRPerception.Perception
                 objects = CollectObjectInfo(),
                 meta = new MetaInfo
                 {
-                    seed = UnityEngine.Random.seed,
+                    seed = UnityEngine.Random.state.GetHashCode(),
                     fpsCap = (int)(1f / Time.fixedDeltaTime),
                     transport = "event_bus",
                     provider = "stimulus_capture",

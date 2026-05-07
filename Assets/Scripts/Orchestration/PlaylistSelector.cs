@@ -26,6 +26,10 @@ namespace VRPerception.Orchestration
         [Header("UI")]
         [Tooltip("用于展示可选 Playlist 名称的 TMP 下拉框（可选）。")]
         [SerializeField] private TMP_Dropdown playlistDropdown;
+        [Tooltip("用于展示选中 Playlist 下任务条目的 TMP 下拉框（可选）。")]
+        [SerializeField] private TMP_Dropdown entryDropdown;
+        [Tooltip("是否在任务条目下拉框顶部增加“运行完整 Playlist”选项。")]
+        [SerializeField] private bool includeAllEntriesOption = true;
 
         private TaskPlaylist[] _playlists = Array.Empty<TaskPlaylist>();
 
@@ -33,6 +37,19 @@ namespace VRPerception.Orchestration
         {
             LoadPlaylists();
             InitDropdownOptions();
+            if (playlistDropdown != null)
+            {
+                playlistDropdown.onValueChanged.AddListener(OnPlaylistDropdownChanged);
+            }
+            RefreshEntryDropdownOptions();
+        }
+
+        private void OnDestroy()
+        {
+            if (playlistDropdown != null)
+            {
+                playlistDropdown.onValueChanged.RemoveListener(OnPlaylistDropdownChanged);
+            }
         }
 
         /// <summary>
@@ -54,6 +71,27 @@ namespace VRPerception.Orchestration
 
             var index = Mathf.Clamp(playlistDropdown.value, 0, _playlists.Length - 1);
             return _playlists[index];
+        }
+
+        /// <summary>
+        /// 返回条目下拉框中选中的条目索引。-1 表示运行完整 Playlist。
+        /// </summary>
+        public int GetSelectedEntryIndex()
+        {
+            var playlist = GetSelectedPlaylist();
+            if (playlist == null) return -1;
+            if (entryDropdown == null) return -1;
+            if (entryDropdown.options == null || entryDropdown.options.Count == 0) return -1;
+
+            var value = Mathf.Clamp(entryDropdown.value, 0, entryDropdown.options.Count - 1);
+            if (includeAllEntriesOption && value == 0)
+            {
+                return -1;
+            }
+
+            var offset = includeAllEntriesOption ? 1 : 0;
+            var index = value - offset;
+            return Mathf.Clamp(index, -1, playlist.Entries.Count - 1);
         }
 
         private void LoadPlaylists()
@@ -101,6 +139,58 @@ namespace VRPerception.Orchestration
             playlistDropdown.value = 0;
             playlistDropdown.RefreshShownValue();
             playlistDropdown.interactable = true;
+        }
+
+        private void OnPlaylistDropdownChanged(int _)
+        {
+            RefreshEntryDropdownOptions();
+        }
+
+        private void RefreshEntryDropdownOptions()
+        {
+            if (entryDropdown == null)
+            {
+                return;
+            }
+
+            entryDropdown.ClearOptions();
+            var selected = GetSelectedPlaylist();
+            if (selected == null)
+            {
+                entryDropdown.AddOptions(new[] { "No Entries" }.ToList());
+                entryDropdown.interactable = false;
+                return;
+            }
+
+            var options = new System.Collections.Generic.List<string>();
+            if (includeAllEntriesOption)
+            {
+                options.Add("Run Full Playlist");
+            }
+
+            for (var i = 0; i < selected.Entries.Count; i++)
+            {
+                var entry = selected.Entries[i];
+                var taskId = entry != null ? entry.ResolveTaskId() : "unknown";
+                var label = entry == null || string.IsNullOrWhiteSpace(entry.displayName)
+                    ? taskId
+                    : entry.displayName;
+                options.Add($"{i + 1}. {label}");
+            }
+
+            if (options.Count == 0)
+            {
+                options.Add("No Entries");
+                entryDropdown.interactable = false;
+            }
+            else
+            {
+                entryDropdown.interactable = true;
+            }
+
+            entryDropdown.AddOptions(options);
+            entryDropdown.value = 0;
+            entryDropdown.RefreshShownValue();
         }
     }
 }

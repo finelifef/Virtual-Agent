@@ -10,11 +10,22 @@ namespace VRPerception.UI
     /// </summary>
     public class MainMenuSceneController : MonoBehaviour
     {
+        private enum LaunchMode
+        {
+            FullPlaylist,
+            SingleEntry
+        }
+
         [Header("Scene")]
         [SerializeField] private string taskSceneName = "Task";
 
         [Header("Playlist")]
         [SerializeField] private PlaylistSelector playlistSelector;
+        [SerializeField] private LaunchMode launchMode = LaunchMode.FullPlaylist;
+        [Tooltip("SingleEntry 模式下优先使用 PlaylistSelector 的条目下拉框。")]
+        [SerializeField] private bool useSelectorEntryIndex = true;
+        [Tooltip("SingleEntry 模式下，当未使用条目下拉时采用该索引（0-based）。")]
+        [SerializeField] private int manualEntryIndex = 0;
 
         [Header("PXR Video Seethrough")]
         [SerializeField] private PXRVideoSeethroughToggle videoSeethroughToggle;
@@ -48,7 +59,20 @@ namespace VRPerception.UI
         public void StartExperiment()
         {
             var playlist = playlistSelector != null ? playlistSelector.GetSelectedPlaylist() : null;
-            PlaylistLaunchState.SetSelectedPlaylist(playlist);
+            var runSingleEntry = launchMode == LaunchMode.SingleEntry;
+            var entryIndex = -1;
+            if (runSingleEntry)
+            {
+                if (useSelectorEntryIndex && playlistSelector != null)
+                {
+                    entryIndex = playlistSelector.GetSelectedEntryIndex();
+                }
+                else
+                {
+                    entryIndex = Mathf.Max(0, manualEntryIndex);
+                }
+            }
+            PlaylistLaunchState.SetLaunchSelection(playlist, entryIndex, runSingleEntry);
 
             if (_seethroughRoutine != null)
             {
@@ -68,6 +92,21 @@ namespace VRPerception.UI
             }
 
             SceneManager.LoadScene(taskSceneName);
+        }
+
+        public void SetLaunchModeFullPlaylist()
+        {
+            launchMode = LaunchMode.FullPlaylist;
+        }
+
+        public void SetLaunchModeSingleEntry()
+        {
+            launchMode = LaunchMode.SingleEntry;
+        }
+
+        public void SetManualEntryIndex(int index)
+        {
+            manualEntryIndex = Mathf.Max(0, index);
         }
 
         private void RestartSeethroughRoutine()

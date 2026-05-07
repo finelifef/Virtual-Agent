@@ -112,9 +112,17 @@ namespace VRPerception.UI
 
         private void OnOrchestratorState(OrchestratorStateEventData e)
         {
-            if (stateText == null || e == null) return;
+            if (e == null) return;
+
+            bool isResting = e.state == OrchestratorLifecycleState.WaitingForRest;
+            if (skipRestButton) skipRestButton.gameObject.SetActive(isResting);
+
+            if (stateText == null) return;
             var playlistName = string.IsNullOrEmpty(e.playlistDisplayName) ? e.playlistId : e.playlistDisplayName;
-            stateText.text = $"[{playlistName}] Entry {e.currentEntryIndex} | {e.state} | {e.message}";
+            string stateLabel = isResting
+                ? "休息中 / Resting (press any key or tap Skip)"
+                : e.state.ToString();
+            stateText.text = $"[{playlistName}] Entry {e.currentEntryIndex + 1} | {stateLabel}";
         }
     }
 }

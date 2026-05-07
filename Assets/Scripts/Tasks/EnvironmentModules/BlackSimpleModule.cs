@@ -75,7 +75,7 @@ namespace VRPerception.Tasks.EnvironmentModules
                 if (blackCubemap != null)
                 {
                     // 先设置 cubemap，再切换到 Custom，避免 Custom 但 cubemap 为空导致异常
-                    RenderSettings.customReflection = blackCubemap;
+                    RenderSettings.customReflectionTexture = blackCubemap;
                     RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
                 }
                 else

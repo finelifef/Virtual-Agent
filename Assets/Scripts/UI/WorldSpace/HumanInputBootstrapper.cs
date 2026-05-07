@@ -9,9 +9,9 @@ namespace VRPerception.UI
     {
         [SerializeField] private GameObject humanInputPrefab;
         [SerializeField] private Transform parentOverride;
-        [SerializeField] private Vector3 localPosition = new Vector3(0f, -0.1f, 1.2f);
+        [SerializeField] private Vector3 localPosition = new Vector3(0f, -0.22f, 1.3f);
         [SerializeField] private Vector3 localEulerAngles = Vector3.zero;
-        [SerializeField] private Vector3 localScale = new Vector3(0.1f, 0.1f, 0.1f);
+        [SerializeField] private Vector3 localScale = new Vector3(0.09f, 0.09f, 0.09f);
         [SerializeField] private bool activateOnSpawn = true;
 
         private void Awake()
